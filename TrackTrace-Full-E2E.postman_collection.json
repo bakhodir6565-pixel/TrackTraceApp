@@ -1,0 +1,525 @@
+{
+  "info": {
+    "_postman_id": "2d90ad11-6ad4-4a96-9a44-4f0f7b59e001",
+    "name": "TrackTrace Full E2E",
+    "description": "End-to-end tests for master data, orders/tasks, line ops, sessions, ASL outbox, alerts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "gtin", "value": "04780069001021" },
+    { "key": "productId", "value": "" },
+    { "key": "operatorId", "value": "" },
+    { "key": "operator2Id", "value": "" },
+    { "key": "stationScanId", "value": "" },
+    { "key": "stationPalletId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "taskId", "value": "" },
+    { "key": "task2Id", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "outboxId", "value": "" },
+    { "key": "alertId", "value": "" },
+    { "key": "unitCode1", "value": "010478006900102121UNIT000001" },
+    { "key": "unitCode2", "value": "010478006900102121UNIT000002" },
+    { "key": "boxCode1", "value": "010478006900102121BOX000001" }
+  ],
+  "item": [
+    {
+      "name": "01 - Master Data",
+      "item": [
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hydrolife 1L mineralized\",\n  \"gtin\": \"{{gtin}}\",\n  \"unitsPerBox\": 2,\n  \"boxesPerPallet\": 2,\n  \"expiryDays\": 365\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201/200', function(){ pm.expect(pm.response.code).to.be.oneOf([200,201]); });",
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('productId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/master/products"
+          }
+        },
+        {
+          "name": "Create Operator 1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/operators",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"op1\",\n  \"fullName\": \"Operator One\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('operatorId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Operator 2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/operators",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"op2\",\n  \"fullName\": \"Operator Two\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('operator2Id', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Scan Station",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/stations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SCAN-1\",\n  \"type\": \"SCAN\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('stationScanId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Pallet Station",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/stations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PALLET-1\",\n  \"type\": \"PALLET\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('stationPalletId', r.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Order & Tasks",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderNumber\": \"ORD-1001\",\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"quantityUnits\": 100\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('orderId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Create Task #1 (UNIT mode planned=2)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"productId\": {{productId}},\n  \"quantityMode\": \"UNIT\",\n  \"plannedQuantity\": 2\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('taskId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Task #2 (for cancel test)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": {{orderId}},\n  \"productId\": {{productId}},\n  \"quantityMode\": \"BOX\",\n  \"plannedQuantity\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('task2Id', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel Task #2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks/{{task2Id}}/cancel"
+          }
+        },
+        {
+          "name": "Activate Task #1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}/activate"
+          }
+        },
+        {
+          "name": "Pause Task #1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}/pause"
+          }
+        },
+        {
+          "name": "Resume Task #1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}/resume"
+          }
+        },
+        {
+          "name": "Get Active Task",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks/active"
+          }
+        },
+        {
+          "name": "Get Task #1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Operator Session",
+      "item": [
+        {
+          "name": "Start Session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/sessions/start",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('sessionId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/sessions/{{sessionId}}"
+          }
+        },
+        {
+          "name": "Pause Session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessions/{{sessionId}}/pause"
+          }
+        },
+        {
+          "name": "Resume Session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessions/{{sessionId}}/resume"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Line Operations",
+      "item": [
+        {
+          "name": "Scan Unit 1 (GOOD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/scan-unit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}},\n  \"rawCode\": \"{{unitCode1}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Scan Unit 1 Again (BAD duplicate same operator)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/scan-unit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}},\n  \"rawCode\": \"{{unitCode1}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Scan Unit 2 (GOOD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/scan-unit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}},\n  \"rawCode\": \"{{unitCode2}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Remove Unit 2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/remove-unit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}},\n  \"unitCode\": \"{{unitCode2}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Scan Unit 2 Again (GOOD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/scan-unit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}},\n  \"rawCode\": \"{{unitCode2}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Close Box",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/close-box",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": {{operatorId}},\n  \"stationId\": {{stationScanId}},\n  \"rawBoxCode\": \"{{boxCode1}}\",\n  \"allowPartial\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Close Pallet (force=true, 1 box)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/close-pallet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"boxCodes\": [\"{{boxCode1}}\"],\n  \"forceClose\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Complete Task #1 (idempotent if already completed)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}/complete"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - ASL Outbox",
+      "item": [
+        {
+          "name": "Enqueue Aggregation for Task",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/asl/tasks/{{taskId}}/enqueue"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('outboxId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Outbox",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/asl/outbox"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var arr = pm.response.json();",
+                  "if (Array.isArray(arr) && arr.length > 0) {",
+                  "  pm.collectionVariables.set('outboxId', arr[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Outbox Now",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/asl/outbox/{{outboxId}}/send-now"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Alerts & Session Close",
+      "item": [
+        {
+          "name": "List Alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/alerts?acknowledged=false&page=0&size=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "if (r && r.content && r.content.length > 0) {",
+                  "  pm.collectionVariables.set('alertId', r.content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Acknowledge Alert (if exists)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/alerts/{{alertId}}/ack"
+          }
+        },
+        {
+          "name": "Close Session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessions/{{sessionId}}/close"
+          }
+        }
+      ]
+    }
+  ]
+}

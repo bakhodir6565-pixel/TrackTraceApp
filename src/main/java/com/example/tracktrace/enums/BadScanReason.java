@@ -1,0 +1,16 @@
+package com.example.tracktrace.enums;
+
+public enum BadScanReason {
+    NO_ACTIVE_TASK,
+    INVALID_CODE,
+    WRONG_GTIN,
+    DUPLICATE_SAME_OPERATOR,
+    DUPLICATE_OTHER_OPERATOR,
+    ALREADY_IN_ANOTHER_TASK,
+    BOX_CAPACITY_REACHED,
+    INCOMPLETE_BOX,
+    EMPTY_BOX,
+    BOX_ALREADY_USED,
+    NO_OPEN_BOX,
+    NOT_FOUND
+}

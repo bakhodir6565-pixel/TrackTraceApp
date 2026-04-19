@@ -1,0 +1,49 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tracktrace
+    username: postgres
+    password: 1234
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    repair-on-migrate: true
+
+app:
+  sscc:
+    company-prefix: "0000000"
+
+  asl:
+    enabled: true
+    url: "https://your-asl-endpoint/api/aggregation"
+    token: "PUT_TOKEN_HERE"
+    max-retries: 10
+    retry-base-seconds: 30
+    batch-size: 20
+    scheduler-delay-ms: 10000
+    connect-timeout-ms: 5000
+    read-timeout-ms: 10000
+
+  jwt:
+    # example only; generate your own 32+ byte secret and base64 encode
+    secret-base64: "MzJieXRlc19taW5pbXVtX3NlY3JldF9mb3JfSFMyNTYxMjM0NTY="
+    expiration-minutes: 480
+
+  auth:
+    users:
+      - username: manager
+        password: password
+        role: MANAGER
+      - username: operator
+        password: password
+        role: OPERATOR
+      - username: engineer
+        password: password
+        role: ENGINEER
+

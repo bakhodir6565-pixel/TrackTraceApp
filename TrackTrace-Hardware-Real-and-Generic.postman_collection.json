@@ -1,0 +1,269 @@
+{
+  "info": {
+    "_postman_id": "9a8cc8f2-d3b9-4d8c-9e79-bf8c9f0e1002",
+    "name": "TrackTrace Hardware - Real Zebra + Generic HTTP",
+    "description": "Create real/generic hardware devices, bind to station, test print, trigger camera.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+
+    { "key": "stationPalletId", "value": "" },
+
+    { "key": "zebraDeviceId", "value": "" },
+    { "key": "genericPrinterDeviceId", "value": "" },
+    { "key": "genericCameraDeviceId", "value": "" },
+    { "key": "hikCameraDeviceId", "value": "" },
+    { "key": "cognexCameraDeviceId", "value": "" },
+    { "key": "baslerCameraDeviceId", "value": "" },
+
+    { "key": "zebraHost", "value": "192.168.1.50" },
+    { "key": "zebraPort", "value": "9100" },
+
+    { "key": "genericCameraBaseUrl", "value": "http://localhost:8091" },
+    { "key": "genericPrinterBaseUrl", "value": "http://localhost:8092" },
+    { "key": "genericToken", "value": "" },
+
+    { "key": "boxCode1", "value": "010478006900102121BOX900001" },
+    { "key": "boxCode2", "value": "010478006900102121BOX900002" }
+  ],
+  "item": [
+    {
+      "name": "1) Prepare Pallet Station",
+      "item": [
+        {
+          "name": "Create Pallet Station",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/stations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PALLET-REAL-{{$timestamp}}\",\n  \"type\": \"PALLET\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([200,201].includes(pm.response.code)) {",
+                  "  var r = pm.response.json();",
+                  "  pm.collectionVariables.set('stationPalletId', r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2) Create Printer Devices",
+      "item": [
+        {
+          "name": "Create Zebra TCP/ZPL Printer Device",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PRN-ZEBRA-{{$timestamp}}\",\n  \"deviceType\": \"PRINTER\",\n  \"driverType\": \"ZEBRA_TCP_ZPL\",\n  \"baseUrl\": null,\n  \"host\": \"{{zebraHost}}\",\n  \"port\": {{zebraPort}},\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{\\\"port\\\":9100}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "var r = pm.response.json();",
+                "pm.collectionVariables.set('zebraDeviceId', r.id);"
+              ]}
+            }
+          ]
+        },
+        {
+          "name": "Create Generic HTTP Printer Device",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PRN-HTTP-{{$timestamp}}\",\n  \"deviceType\": \"PRINTER\",\n  \"driverType\": \"GENERIC_HTTP_PRINTER\",\n  \"baseUrl\": \"{{genericPrinterBaseUrl}}\",\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": \"{{genericToken}}\",\n  \"settingsJson\": \"{\\\"printPath\\\":\\\"/print\\\"}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "var r = pm.response.json();",
+                "pm.collectionVariables.set('genericPrinterDeviceId', r.id);"
+              ]}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3) Create Camera Devices",
+      "item": [
+        {
+          "name": "Create Generic HTTP Camera",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CAM-HTTP-{{$timestamp}}\",\n  \"deviceType\": \"CAMERA\",\n  \"driverType\": \"GENERIC_HTTP_CAMERA\",\n  \"baseUrl\": \"{{genericCameraBaseUrl}}\",\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": \"{{genericToken}}\",\n  \"settingsJson\": \"{\\\"triggerPath\\\":\\\"/trigger-read\\\"}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "var r = pm.response.json();",
+                "pm.collectionVariables.set('genericCameraDeviceId', r.id);"
+              ]}
+            }
+          ]
+        },
+        {
+          "name": "Create Hikrobot HTTP Camera",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CAM-HIK-{{$timestamp}}\",\n  \"deviceType\": \"CAMERA\",\n  \"driverType\": \"HIKROBOT_HTTP\",\n  \"baseUrl\": \"http://192.168.1.60\",\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{\\\"triggerPath\\\":\\\"/api/trigger\\\"}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "var r = pm.response.json();",
+                "pm.collectionVariables.set('hikCameraDeviceId', r.id);"
+              ]}
+            }
+          ]
+        },
+        {
+          "name": "Create Cognex HTTP Camera",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CAM-COGNEX-{{$timestamp}}\",\n  \"deviceType\": \"CAMERA\",\n  \"driverType\": \"COGNEX_HTTP\",\n  \"baseUrl\": \"http://192.168.1.61\",\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{\\\"triggerPath\\\":\\\"/api/jobs/trigger\\\"}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "var r = pm.response.json();",
+                "pm.collectionVariables.set('cognexCameraDeviceId', r.id);"
+              ]}
+            }
+          ]
+        },
+        {
+          "name": "Create Basler HTTP Camera",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CAM-BASLER-{{$timestamp}}\",\n  \"deviceType\": \"CAMERA\",\n  \"driverType\": \"BASLER_HTTP\",\n  \"baseUrl\": \"http://192.168.1.62\",\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{\\\"triggerPath\\\":\\\"/scan\\\"}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "var r = pm.response.json();",
+                "pm.collectionVariables.set('baslerCameraDeviceId', r.id);"
+              ]}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4) Bind Station (Generic Camera + Zebra Printer)",
+      "item": [
+        {
+          "name": "Upsert Binding",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/station-bindings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"scannerDeviceId\": null,\n  \"cameraDeviceId\": {{genericCameraDeviceId}},\n  \"printerDeviceId\": {{zebraDeviceId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Binding",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hardware/station-bindings/{{stationPalletId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) Test Calls",
+      "item": [
+        {
+          "name": "Test Print (Zebra)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/printers/test-print",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"text\": \"Zebra test from TrackTrace\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Trigger Camera Read (Generic HTTP)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/pallet-camera/trigger-read",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"expectedBoxes\": 2,\n  \"maxRetries\": 3,\n  \"timeoutMs\": 2000,\n  \"fallbackCodes\": [\"{{boxCode1}}\", \"{{boxCode2}}\"]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) Swap Camera Driver Example (to Hikrobot)",
+      "item": [
+        {
+          "name": "Rebind Station to Hikrobot Camera",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/station-bindings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"scannerDeviceId\": null,\n  \"cameraDeviceId\": {{hikCameraDeviceId}},\n  \"printerDeviceId\": {{zebraDeviceId}}\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

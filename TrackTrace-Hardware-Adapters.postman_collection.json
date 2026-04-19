@@ -1,0 +1,226 @@
+{
+  "info": {
+    "_postman_id": "e4c7b2b5-ef6a-4db0-b13d-2fdb8f2a9001",
+    "name": "TrackTrace Hardware Adapters",
+    "description": "Hardware device creation, station binding, camera trigger, printer test, and close-pallet with auto print.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "stationPalletId", "value": "" },
+
+    { "key": "cameraDeviceId", "value": "" },
+    { "key": "printerDeviceId", "value": "" },
+    { "key": "scannerDeviceId", "value": "" },
+
+    { "key": "boxCode1", "value": "010478006900102121BOX000001" },
+    { "key": "boxCode2", "value": "010478006900102121BOX000002" }
+  ],
+  "item": [
+    {
+      "name": "1) Create Devices",
+      "item": [
+        {
+          "name": "Create MOCK Camera Device",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CAM-MOCK-{{$timestamp}}\",\n  \"deviceType\": \"CAMERA\",\n  \"driverType\": \"MOCK_CAMERA\",\n  \"baseUrl\": null,\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{\\\"mockCodes\\\":[\\\"{{boxCode1}}\\\",\\\"{{boxCode2}}\\\"]}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', function(){ pm.expect(pm.response.code).to.be.oneOf([200,201]); });",
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('cameraDeviceId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create MOCK Printer Device",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PRN-MOCK-{{$timestamp}}\",\n  \"deviceType\": \"PRINTER\",\n  \"driverType\": \"MOCK_PRINTER\",\n  \"baseUrl\": null,\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('printerDeviceId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create MOCK Scanner Device (placeholder)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SCN-MOCK-{{$timestamp}}\",\n  \"deviceType\": \"SCANNER\",\n  \"driverType\": \"MOCK_SCANNER\",\n  \"baseUrl\": null,\n  \"host\": null,\n  \"port\": null,\n  \"username\": null,\n  \"password\": null,\n  \"token\": null,\n  \"settingsJson\": \"{}\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var r = pm.response.json();",
+                  "pm.collectionVariables.set('scannerDeviceId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List All Hardware Devices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hardware/devices"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) Bind Devices to Pallet Station",
+      "item": [
+        {
+          "name": "Create Pallet Station (optional if you already have stationPalletId)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/master/stations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PALLET-HW-{{$timestamp}}\",\n  \"type\": \"PALLET\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  var r = pm.response.json();",
+                  "  pm.collectionVariables.set('stationPalletId', r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upsert Station Hardware Binding",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/station-bindings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"scannerDeviceId\": {{scannerDeviceId}},\n  \"cameraDeviceId\": {{cameraDeviceId}},\n  \"printerDeviceId\": {{printerDeviceId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Station Binding",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hardware/station-bindings/{{stationPalletId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) Camera Test",
+      "item": [
+        {
+          "name": "Trigger Pallet Camera Read (with fallback codes)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/pallet-camera/trigger-read",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"expectedBoxes\": 2,\n  \"maxRetries\": 3,\n  \"timeoutMs\": 2000,\n  \"fallbackCodes\": [\"{{boxCode1}}\", \"{{boxCode2}}\"]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) Printer Test",
+      "item": [
+        {
+          "name": "Test Print",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/hardware/printers/test-print",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stationId\": {{stationPalletId}},\n  \"text\": \"TrackTrace printer test\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) Example - Close Pallet with Auto Print",
+      "item": [
+        {
+          "name": "Close Pallet (requires real existing boxes in active task)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/line/close-pallet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"boxCodes\": [\"{{boxCode1}}\"],\n  \"forceClose\": true,\n  \"palletStationId\": {{stationPalletId}}\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) Optional - Filter Device Lists",
+      "item": [
+        {
+          "name": "List Active Cameras",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hardware/devices?deviceType=CAMERA&active=true"
+          }
+        },
+        {
+          "name": "List Active Printers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hardware/devices?deviceType=PRINTER&active=true"
+          }
+        }
+      ]
+    }
+  ]
+}
